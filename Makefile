@@ -4,10 +4,13 @@ CFLAGS = -Wall -Wextra
 run: main
 	./main program
 
-main: main.c
+check: main
+	valgrind ./main program
+
+main: main.c utils.h
 	${CC} ${CFLAGS} -o main main.c
 
 clean:
-	rm main
+	rm -f main
 
 .PHONY: clean

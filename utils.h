@@ -1,7 +1,21 @@
 #ifndef UTILS_H
 #define UTILS_H
 
-void *read_file(char *path, long *file_size);
+typedef struct {
+    void *base;
+    size_t offset;
+    size_t capacity;
+} arena_t;
+
+void utils_init();
+void utils_free();
+
+void arena_init();
+void *arena_alloc(size_t size);
+void arena_reset();
+void arena_destroy();
+
+void *read_file(char *path, off_t *file_size);
 
 #ifdef UTILS_IMPLEMENTATION
 
@@ -10,22 +24,73 @@ void *read_file(char *path, long *file_size);
 #include <unistd.h>
 #include <sys/stat.h>
 
-void *read_file(char *path, long *file_size)
+#define ARENA_CAPACITY (100*1024)
+
+arena_t arena = {0};
+
+void utils_init()
+{
+    arena_init();
+}
+
+void utils_free()
+{
+    arena_destroy();
+}
+
+void arena_init()
+{
+    arena.base = malloc(ARENA_CAPACITY);
+    if (arena.base == NULL) {
+        fprintf(stderr, "[FATAL] Arena cannot allocate memory\n");
+        exit(1);
+    }
+    arena_reset();
+}
+
+void *arena_alloc(size_t size)
+{
+    if (arena.offset + size >= arena.capacity) {
+        fprintf(stderr, "[WARN] Arena out of memory\n");
+        return NULL;
+    }
+
+    void *result = arena.base + arena.offset;
+    arena.offset += size;
+    return result;
+}
+
+void arena_reset()
+{
+    arena.offset   = 0;
+    arena.capacity = ARENA_CAPACITY;
+}
+
+void arena_destroy()
+{
+    free(arena.base);
+    memset(&arena, 0, sizeof(arena_t));
+}
+
+void *read_file(char *path, off_t *file_size)
 {
     int fd = open(path, O_RDONLY);
-    if (fd == -1) return NULL;
+    if (fd == -1) {
+        fprintf(stderr, "[ERROR] Cannot open file %s: %s\n", path, strerror(errno));
+        return 0;
+    }
 
     struct stat statbuf;
     fstat(fd, &statbuf);
 
-    void *data = malloc(statbuf.st_size);
+    void *data = arena_alloc(statbuf.st_size);
 
     long done = 0;
     while (done < statbuf.st_size) {
         done += read(fd, data + done, statbuf.st_size - done);
     }
-    *file_size = statbuf.st_size;
 
+    *file_size = statbuf.st_size;
     return data;
 }
 
