@@ -1,9 +1,13 @@
 #include <stdio.h>
-#include <string.h>
-#include <errno.h>
 
 #define UTILS_IMPLEMENTATION
 #include "utils.h"
+
+typedef struct {
+    int *items;
+    size_t count;
+    size_t capacity;
+} numbers_t;
 
 int main(int argc, char *argv[])
 {
@@ -13,6 +17,17 @@ int main(int argc, char *argv[])
     }
 
     utils_init();
+
+    numbers_t l = {0};
+    da_init(&l);
+    for (size_t i = 0; i < 100; ++i) da_push(&l, i);
+    printf("First: %d\n", da_first(&l));
+    printf("Last: %d\n", da_last(&l));
+    for (size_t i = 0; i < 50; ++i) printf("Popped %d\n", da_pop(&l));
+    for (size_t i = 0; i < l.count; ++i) printf("l[%zu] = %d\n", i, l.items[i]);
+    printf("First: %d\n", da_first(&l));
+    printf("Last: %d\n", da_last(&l));
+    da_free(&l);
 
     off_t file_size;
     void *data = read_file(argv[1], &file_size);

@@ -1,6 +1,38 @@
 #ifndef UTILS_H
 #define UTILS_H
 
+#define DA_INITIAL_CAPACITY 16
+
+#define da_init(l)                                                      \
+    do {                                                                \
+        (l)->count    = 0;                                              \
+        (l)->capacity = DA_INITIAL_CAPACITY;                            \
+        (l)->items    = malloc((l)->capacity * sizeof((l)->items[0]));  \
+    } while (0)
+
+#define da_push(l, x)                                           \
+    do {                                                        \
+        if ((l)->count == (l)->capacity) {                      \
+            (l)->capacity *= 2;                                 \
+            (l)->items =                                        \
+                realloc((l)->items, (l)->capacity * sizeof(x)); \
+        }                                                       \
+        (l)->items[(l)->count++] = (x);                         \
+    } while (0)
+
+#define da_free(l)                              \
+    do {                                        \
+        free((l)->items);                       \
+        (l)->items = NULL;                      \
+        (l)->count = 0;                         \
+        (l)->capacity = 0;                      \
+    } while (0)
+
+#define da_first(l) ((l)->items[0])
+#define da_last(l)  ((l)->items[(l)->count - 1])
+#define da_pop(l)   ((l)->items[--(l)->count])
+
+
 typedef struct {
     void *base;
     size_t offset;
@@ -20,6 +52,8 @@ void *read_file(char *path, off_t *file_size);
 #ifdef UTILS_IMPLEMENTATION
 
 #include <stdlib.h>
+#include <string.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/stat.h>
