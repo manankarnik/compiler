@@ -7,8 +7,8 @@ run: main
 check: main
 	valgrind ./main program
 
-main: main.c utils.h
-	${CC} ${CFLAGS} -o main main.c
+main: main.c arena.c lexer.c
+	${CC} ${CFLAGS} -o $@ $^
 
 clean:
 	rm -f main
