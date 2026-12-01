@@ -7,7 +7,10 @@ run: main
 check: main
 	valgrind ./main program
 
-main: main.c arena.c lexer.c parser.c
+%.o: %.c
+	${CC} ${CFLAGS} -c -o $@ $<
+
+main: main.c arena.o lexer.o parser.o interpreter.o
 	${CC} ${CFLAGS} -o $@ $^
 
 clean:

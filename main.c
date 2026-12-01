@@ -9,13 +9,14 @@
 #include "da.h"
 #include "lexer.h"
 #include "parser.h"
+#include "interpreter.h"
 
 char *read_file(char *path, off_t *file_size)
 {
     int fd = open(path, O_RDONLY);
     if (fd == -1) {
         fprintf(stderr, "[ERROR] Cannot open file %s: %s\n", path, strerror(errno));
-        return 0;
+        return NULL;
     }
 
     struct stat statbuf;
@@ -30,7 +31,6 @@ char *read_file(char *path, off_t *file_size)
     return data;
 }
 
-
 int main(int argc, char **argv)
 {
     if (argc == 1) {
@@ -43,20 +43,20 @@ int main(int argc, char **argv)
     off_t file_size;
     char *data = read_file(argv[1], &file_size);
     if (data == NULL) return 1;
-    printf("file_size = %lu\n", file_size);
-
-    for (long i = 0; i < file_size; ++i) {
-        printf("%c", ((char*)data)[i]);
-    }
-    printf("\n");
 
     tokens_t *tokens = tokenize(data);
-
     ast_t ast = {0};
     da_init(&ast);
     parse(tokens, &ast);
     printf("\nAST: \n");
     print_ast(ast);
+
+    printf("\nInterpreter: \n");
+    for (size_t i = 0; i < ast.count; ++i) {
+        result_t *result = interpret(ast.items[i]);
+        if (result->type == OK) printf("%d\n", result->value);
+        else fprintf(stderr, "[ERROR] %s\n", result->message);
+    }
 
     da_free(tokens);
     da_free(&ast);

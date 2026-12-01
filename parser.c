@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "arena.h"
 #include "da.h"
@@ -39,23 +40,35 @@ static node_t *alloc_node()
 
 static void parse_expr(tokens_t *tokens, size_t start, size_t end, node_t *current)
 {
-    int found = 0;
-    for (size_t i = start; i < end; ++i) {
-        if (tokens->items[i].type == OPERATOR) {
-            current->type = OPERATOR;
-            current->value = tokens->items[i].value;
-            current->first_child = alloc_node();
-            current->first_child->next = alloc_node();
-            parse_expr(tokens, start, i - 1, current->first_child);
-            parse_expr(tokens, i + 1, end, current->first_child->next);
-            found = 1;
-            break;
+    if (start != end) {
+        // Operator cannot be the first or the last token in an expression.
+        if (tokens->items[start].type == OPERATOR) {
+            fprintf(stderr, "[ERROR] No LHS for operator %c\n", tokens->items[start].value.operator);
+            exit(1);
+        }
+        if (tokens->items[end - 1].type == OPERATOR) {
+            fprintf(stderr, "[ERROR] No RHS for operator %c\n", tokens->items[end - 1].value.operator);
+            exit(1);
+        }
+
+        for (size_t i = start + 1; i < end - 1; ++i) {
+            if (tokens->items[i].type == OPERATOR) {
+                current->type = OPERATOR;
+                current->value = tokens->items[i].value;
+                current->first_child = alloc_node();
+                current->first_child->next = alloc_node();
+                parse_expr(tokens, start, i - 1, current->first_child);
+                parse_expr(tokens, i + 1, end, current->first_child->next);
+                return;
+            }
         }
     }
 
-    if (!found && tokens->items[start].type == NUMBER) {
+    // Base case: We have a single token.
+    if (tokens->items[start].type == NUMBER) {
         current->type = NUMBER;
         current->value = (token_value_t){.number = tokens->items[start].value.number};
+        return;
     }
 }
 
