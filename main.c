@@ -11,6 +11,8 @@
 #include "parser.h"
 #include "interpreter.h"
 
+#define INPUT_SIZE 1024
+
 char *read_file(char *path, off_t *file_size)
 {
     int fd = open(path, O_RDONLY);
@@ -31,14 +33,43 @@ char *read_file(char *path, off_t *file_size)
     return data;
 }
 
+void repl()
+{
+    printf("Interpreter REPL. Use `exit` or C-d to exit.\n> ");
+    char buffer[INPUT_SIZE] = {0};
+    while (fgets(buffer, INPUT_SIZE, stdin) != NULL) {
+        if (strcmp(buffer, "exit") == 0) return;
+
+        tokens_t *tokens = tokenize(buffer);
+
+        ast_t ast = {0};
+        da_init(&ast);
+        parse(tokens, &ast);
+
+        print_ast(ast);
+        for (size_t i = 0; i < ast.count; ++i) {
+            result_t *result = interpret(ast.items[i]);
+            if (result->type == OK) printf("%d\n", result->value);
+            else fprintf(stderr, "[ERROR] %s\n", result->message);
+        }
+
+        da_free(tokens);
+        da_free(&ast);
+        printf("> ");
+    }
+}
+
 int main(int argc, char **argv)
 {
-    if (argc == 1) {
-        fprintf(stderr, "Usage: ./main <program>\n");
+    if (argc > 2) {
+        fprintf(stderr, "Usage: ./main [program]\n");
         return 1;
     }
-
     arena_init();
+    if (argc == 1) {
+        repl();
+        return 0;
+    }
 
     off_t file_size;
     char *data = read_file(argv[1], &file_size);

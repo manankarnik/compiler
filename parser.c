@@ -75,12 +75,16 @@ static void parse_expr(tokens_t *tokens, size_t start, size_t end, node_t *curre
 void parse(tokens_t *tokens, ast_t *ast)
 {
     size_t start = 0;
+    int found = 0;
     for (size_t i = 0; i < tokens->count; ++i) {
         if (tokens->items[i].type == SEMICOLON) {
+            found = 1;
             node_t *node = alloc_node();
             da_push(ast, node);
             parse_expr(tokens, start, i, ast->items[ast->count - 1]);
             start = i + 1;
         }
     }
+
+    if (!found) fprintf(stderr, "[ERROR] Expected ';' at the end of expression\n");
 }
