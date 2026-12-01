@@ -1,6 +1,7 @@
 #include <assert.h>
 #include <ctype.h>
 #include <string.h>
+#include <stdio.h>
 
 #include "lexer.h"
 #include "arena.h"
@@ -26,15 +27,19 @@ tokens_t *tokenize(char *source)
 
         if (*source >= '0' && *source <= '9') {
             size_t token_end = 1;
-            while (next_char(source) >= '0' &&
-                   next_char(source) <= '9') token_end++;
+            char *cur = source;
+            while (next_char(cur) >= '0' && next_char(cur) <= '9') {
+                token_end++;
+                cur++;
+            }
+
             char number[token_end + 1];
             memcpy(&number, source, token_end * sizeof(char));
             number[token_end] = '\0';
             token.type = NUMBER;
             token.value = (token_value_t){.number = atoi(number)};
             da_push(tokens, token);
-            source++;
+            source += token_end;
             continue;
         }
 
@@ -44,32 +49,41 @@ tokens_t *tokenize(char *source)
             da_push(tokens, token);
             break;
         }
+
         case '+': {
             token.type = OPERATOR;
             token.value = (token_value_t){.operator = '+'};
             da_push(tokens, token);
             break;
         }
+
         case '-': {
             token.type = OPERATOR;
             token.value = (token_value_t){.operator = '-'};
             da_push(tokens, token);
             break;
         }
+
         case '*': {
             token.type = OPERATOR;
             token.value = (token_value_t){.operator = '*'};
             da_push(tokens, token);
             break;
         }
+
         case '/': {
+            if (next_char(source) == '/') {
+                while (*source != '\n') source++;
+                continue;
+            }
+            
             token.type = OPERATOR;
-             token.value = (token_value_t){.operator = '/'};
+            token.value = (token_value_t){.operator = '/'};
             da_push(tokens, token);
-           break;
+            break;
         }
-        case '0': case '1':
-        default: assert(0 && "Unreachable");
+
+        default: fprintf(stderr, "Skipping unknown character %c\n", *source);
         }
         source++;
     }

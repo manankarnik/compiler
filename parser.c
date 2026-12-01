@@ -37,7 +37,6 @@ static node_t *alloc_node()
     return node;
 }
 
-// FIXME: Does not terminate on >= 4 operands in a single expression.
 static void parse_expr(tokens_t *tokens, size_t start, size_t end, node_t *current)
 {
     int found = 0;
