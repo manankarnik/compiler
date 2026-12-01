@@ -7,7 +7,7 @@ run: main
 check: main
 	valgrind ./main program
 
-main: main.c arena.c lexer.c
+main: main.c arena.c lexer.c parser.c
 	${CC} ${CFLAGS} -o $@ $^
 
 clean:

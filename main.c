@@ -8,6 +8,7 @@
 #include "arena.h"
 #include "da.h"
 #include "lexer.h"
+#include "parser.h"
 
 char *read_file(char *path, off_t *file_size)
 {
@@ -51,17 +52,14 @@ int main(int argc, char **argv)
 
     tokens_t *tokens = tokenize(data);
 
-    for (size_t i = 0; i < tokens->count; ++i) {
-        if (tokens->items[i].type == SEMICOLON) {
-            printf("Found semicolon\n");
-        } else if (tokens->items[i].type == NUMBER) {
-            printf("Found number = %d\n", (char)tokens->items[i].value.number);
-        } else if (tokens->items[i].type == OPERATOR) {
-            printf("Found %c operator\n", (char)tokens->items[i].value.operator);
-        }
-    }
+    ast_t ast = {0};
+    da_init(&ast);
+    parse(tokens, &ast);
+    printf("\nAST: \n");
+    print_ast(ast);
 
     da_free(tokens);
+    da_free(&ast);
     arena_free();
 
     return 0;

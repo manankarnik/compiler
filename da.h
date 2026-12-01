@@ -55,7 +55,7 @@
 #define str_pop(s)     da_pop((s))
 
 typedef struct {
-    char *items;
+    char   *items;
     size_t count;
     size_t capacity;
 } str_t;
